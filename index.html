@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EAN Comparison · Excel Report with Notes</title>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js">
+    </script>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        }
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            min-height: 100vh;
+            background: linear-gradient(160deg, #eef4fb 0%, #e3edf8 40%, #eaf2f9 100%);
+            color: #0a2a44;
+        }
+        body {
+            padding: 28px clamp(16px, 4vw, 48px) 60px;
+        }
+        .page {
+            width: 100%;
+            max-width: 1600px;
+            margin: 0 auto;
+            animation: fadeUp 0.5s ease both;
+        }
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        header.top {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 22px;
+        }
+        h1 {
+            font-size: clamp(1.6rem, 2.4vw, 2.2rem);
+            font-weight: 700;
+            margin: 0;
+            color: #0a2a44;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            letter-spacing: -0.3px;
+        }
+        .sub {
+            color: #1d4b70;
+            font-weight: 450;
+            background: rgba(59, 140, 191, 0.08);
+            border-radius: 0 20px 20px 0;
+            line-height: 1.6;
+            border-left: 5px solid #3b8cbf;
+            padding: 10px 20px;
+            font-size: 0.95rem;
+            margin: 0 0 20px;
+        }
+        .panel {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            border-radius: 28px;
+            box-shadow: 0 20px 50px -20px rgba(0, 20, 40, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.6) inset;
+            padding: 24px clamp(18px, 3vw, 34px) 30px;
+            margin-bottom: 22px;
+            transition: box-shadow 0.25s ease;
+        }
+        .upload-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 24px;
+            margin-bottom: 6px;
+        }
+        .upload-box {
+            background: rgba(255, 255, 255, 0.6);
+            border: 2px dashed #b8d0e3;
+            border-radius: 22px;
+            padding: 18px 20px 22px;
+            transition: all 0.25s ease;
+        }
+        .upload-box:hover {
+            border-color: #3b8cbf;
+            background: rgba(255, 255, 255, 0.9);
+            transform: translateY(-2px);
+            box-shadow: 0 12px 28px -10px rgba(26, 90, 138, 0.18);
+        }
+        .upload-box.filled {
+            border-style: solid;
+            border-color: #4fae6f;
+            background: rgba(240, 250, 242, 0.7);
+        }
+        .upload-box label {
+            font-weight: 600;
+            color: #0f4468;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.05rem;
+            margin-bottom: 12px;
+        }
+        .upload-box label span {
+            background: #d4e3f0;
+            border-radius: 40px;
+            padding: 2px 14px;
+            font-size: 0.72rem;
+            color: #003057;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+        }
+        .file-input-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .file-input-wrap input[type="file"] {
+            border: 1px solid #d0dde9;
+            border-radius: 40px;
+            padding: 11px 16px;
+            background: white;
+            font-size: 0.9rem;
+            width: 100%;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .file-input-wrap input[type="file"]:hover {
+            border-color: #3b8cbf;
+            background: #f7fbff;
+        }
+        .file-status {
+            font-size: 0.85rem;
+            color: #1a5276;
+            padding: 5px 14px;
+            background: rgba(230, 240, 249, 0.7);
+            border-radius: 40px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 4px;
+            transition: all 0.2s ease;
+        }
+        .file-status.ok {
+            background: rgba(224, 245, 228, 0.8);
+            color: #1e6b3b;
+        }
+        .hint {
+            font-size: 0.72rem;
+            color: #3f6f92;
+            margin-top: 4px;
+        }
+        .action-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            margin-top: 22px;
+        }
+        .btn-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .btn {
+            background: #1d6f9c;
+            border: none;
+            color: white;
+            font-weight: 600;
+            font-size: 1rem;
+            padding: 13px 30px;
+            border-radius: 60px;
+            box-shadow: 0 8px 18px rgba(26, 90, 138, 0.25);
+            cursor: pointer;
+            transition: all 0.18s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+        }
+        .btn:hover:not(:disabled) {
+            background: #0f5a83;
+            transform: translateY(-1px) scale(1.02);
+            box-shadow: 0 12px 26px rgba(18, 77, 122, 0.32);
+        }
+        .btn:active:not(:disabled) {
+            transform: translateY(0) scale(0.98);
+        }
+        .btn:disabled {
+            opacity: 0.45;
+            pointer-events: none;
+            box-shadow: none;
+        }
+        .btn-success {
+            background: #1e7b4a;
+            box-shadow: 0 8px 18px rgba(26, 120, 70, 0.25);
+        }
+        .btn-success:hover:not(:disabled) {
+            background: #15643b;
+            box-shadow: 0 12px 26px rgba(18, 100, 60, 0.32);
+        }
+        .reset-btn {
+            background: rgba(200, 215, 230, 0.6);
+            color: #1a4a6b;
+            box-shadow: none;
+        }
+        .reset-btn:hover:not(:disabled) {
+            background: rgba(180, 200, 220, 0.85);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+        .spin {
+            width: 14px;
+            height: 14px;
+            border: 2px solid rgba(255, 255, 255, 0.4);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+            display: inline-block;
+        }
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+        .result-panel {
+            padding: 22px clamp(16px, 3vw, 30px) 26px;
+        }
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .result-header h3 {
+            margin: 0;
+            color: #003057;
+            font-weight: 700;
+            font-size: 1.3rem;
+        }
+        .badge {
+            background: rgba(191, 217, 236, 0.6);
+            border-radius: 60px;
+            padding: 6px 20px;
+            font-size: 0.9rem;
+            color: #00335a;
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+        .summary-strip {
+            margin-bottom: 16px;
+            padding: 12px 18px;
+            background: rgba(240, 247, 255, 0.6);
+            border-radius: 18px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 18px;
+            align-items: center;
+            animation: fadeUp 0.35s ease both;
+        }
+        .match-info {
+            background: rgba(200, 230, 200, 0.4);
+            padding: 5px 16px;
+            border-radius: 40px;
+            font-size: 0.85rem;
+            color: #1e6b3b;
+            font-weight: 600;
+        }
+        .miss-info {
+            color: #a1301a;
+            font-weight: 600;
+            font-size: 0.85rem;
+        }
+        .comparison-output {
+            width: 100%;
+            border-radius: 18px;
+            max-height: 62vh;
+            overflow: auto;
+            border: 1px solid rgba(214, 227, 239, 0.5);
+        }
+        .comparison-output table {
+            width: 100%;
+            min-width: 600px;
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: 0.92rem;
+            table-layout: fixed;
+        }
+        .comparison-output col.col-ean {
+            width: 20%;
+        }
+        .comparison-output col.col-url {
+            width: 45%;
+        }
+        .comparison-output col.col-note {
+            width: 35%;
+        }
+        .comparison-output th {
+            text-align: left;
+            padding: 15px 14px;
+            font-weight: 700;
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #3f6f92;
+            border-bottom: 2px solid rgba(160, 190, 215, 0.5);
+            position: sticky;
+            top: 0;
+            background: rgba(240, 248, 255, 0.97);
+            backdrop-filter: blur(8px);
+            z-index: 5;
+            white-space: nowrap;
+        }
+        .comparison-output td {
+            padding: 13px 14px;
+            border-bottom: 1px solid rgba(200, 218, 235, 0.35);
+            vertical-align: middle;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .comparison-output tbody tr:nth-child(even) td {
+            background: rgba(244, 249, 253, 0.55);
+        }
+        .comparison-output tr {
+            transition: background 0.15s ease;
+        }
+        .comparison-output tr:hover td {
+            background: rgba(59, 140, 191, 0.08) !important;
+        }
+        .comparison-output tr:last-child td {
+            border-bottom: none;
+        }
+        .missing-row {
+            animation: rowIn 0.3s ease both;
+        }
+        @keyframes rowIn {
+            from {
+                opacity: 0;
+                transform: translateX(-6px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        .missing-row td:first-child::before {
+            content: "⚠️ ";
+            opacity: 0.7;
+        }
+        .present-row td:first-child::before {
+            content: "✅ ";
+            opacity: 0.7;
+        }
+        .empty-message {
+            padding: 50px 10px;
+            text-align: center;
+            color: #3f6f92;
+            font-style: italic;
+            font-size: 1.05rem;
+        }
+        .footnote {
+            margin-top: 18px;
+            font-size: 0.85rem;
+            color: #31638a;
+            background: rgba(231, 240, 249, 0.5);
+            padding: 9px 20px;
+            border-radius: 60px;
+            display: inline-block;
+        }
+        .note-select {
+            padding: 6px 10px;
+            border-radius: 30px;
+            border: 1px solid #c8dae8;
+            background: white;
+            font-size: 0.78rem;
+            min-width: 190px;
+            max-width: 220px;
+            cursor: pointer;
+            transition: 0.15s;
+            font-family: inherit;
+        }
+        .note-select:hover {
+            border-color: #3b8cbf;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+        .note-select:focus {
+            outline: none;
+            border-color: #1d6f9c;
+            box-shadow: 0 0 0 3px rgba(29, 111, 156, 0.15);
+        }
+        .cell-muted {
+            color: #7c93a6;
+            font-size: 0.82rem;
+        }
+        .cell-url {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-size: 0.78rem;
+            color: #2c5a7c;
+            cursor: default;
+        }
+        .url-link {
+            color: #1d6f9c;
+            text-decoration: none;
+            border-bottom: 1px solid rgba(29, 111, 156, 0.35);
+            transition: color 0.15s ease, border-color 0.15s ease;
+        }
+        .url-link:hover {
+            color: #0f4f75;
+            border-bottom-color: #0f4f75;
+        }
+        .comparison-output::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        .comparison-output::-webkit-scrollbar-track {
+            background: rgba(200, 215, 230, 0.2);
+            border-radius: 20px;
+        }
+        .comparison-output::-webkit-scrollbar-thumb {
+            background: rgba(59, 140, 191, 0.35);
+            border-radius: 20px;
+        }
+        .comparison-output::-webkit-scrollbar-thumb:hover {
+            background: rgba(59, 140, 191, 0.55);
+        }
+        @media (max-width: 640px) {
+            .action-bar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .btn-group {
+                justify-content: stretch;
+            }
+            .btn {
+                justify-content: center;
+                flex: 1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <header class="top">
+            <h1>📊 EAN Comparison</h1>
+            <span class="hint">Check if seb_ean exists in execution file</span>
+        </header>
+        <div class="panel">
+            <div class="upload-grid">
+                <div class="upload-box" id="inputBox">
+                    <label>📥 Input File <span>seb_ean + url</span></label>
+                    <div class="file-input-wrap">
+                        <input type="file" id="inputFile" accept=".csv,.tsv,.txt,.xlsx,.xls" />
+                        <div id="inputFileStatus" class="file-status">No file selected</div>
+                    </div>
+                    <div class="hint">expects columns: <strong>seb_ean</strong> &amp; <strong>url</strong></div>
+                </div>
+                <div class="upload-box" id="execBox">
+                    <label>⚙️ Execution File <span>ean</span></label>
+                    <div class="file-input-wrap">
+                        <input type="file" id="execFile" accept=".csv,.tsv,.txt,.xlsx,.xls" />
+                        <div id="execFileStatus" class="file-status">No file selected</div>
+                    </div>
+                    <div class="hint">expects column: <strong>ean</strong></div>
+                </div>
+            </div>
+
+            <div class="action-bar">
+                <div class="btn-group">
+                    <button class="btn" id="compareBtn">🔎 Compare EANs</button>
+                    <button class="btn reset-btn" id="resetBtn">↺ Reset</button>
+                </div>
+                <button class="btn btn-success" id="downloadBtn" disabled>
+                    ⬇ Download Excel Report
+                </button>
+            </div>
+        </div>
+
+        <div class="panel result-panel" id="resultArea">
+            <div class="result-header">
+                <h3>📋 EAN Comparison Results</h3>
+                <span class="badge" id="countBadge">0 missing</span>
+            </div>
+            <div class="comparison-output" id="comparisonOutput">
+                <div class="empty-message">⏳ Upload both files and click "Compare EANs"</div>
+            </div>
+            <div class="footnote">
+                📌 Checks if each <strong>seb_ean</strong> from the input file exists in the execution file's <strong>ean</strong> column. Shows all rows with their status.
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            const inputFileInput = document.getElementById('inputFile');
+            const execFileInput = document.getElementById('execFile');
+            const inputStatus = document.getElementById('inputFileStatus');
+            const execStatus = document.getElementById('execFileStatus');
+            const inputBox = document.getElementById('inputBox');
+            const execBox = document.getElementById('execBox');
+            const compareBtn = document.getElementById('compareBtn');
+            const resetBtn = document.getElementById('resetBtn');
+            const downloadBtn = document.getElementById('downloadBtn');
+            const outputDiv = document.getElementById('comparisonOutput');
+            const countBadge = document.getElementById('countBadge');
+
+            let inputFileData = null;
+            let execFileData = null;
+            let inputFileName = '';
+            let execFileName = '';
+            let allRowsData = [];
+            let noteOptions = [
+                'EAN not found in execution file',
+                'URL not accessible',
+                'Product not available',
+                'Other issue'
+            ];
+
+            function readFileAsArrayBuffer(file) {
+                return new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = (e) => resolve(e.target.result);
+                    reader.onerror = (e) => reject(e.target.error);
+                    reader.readAsArrayBuffer(file);
+                });
+            }
+
+            async function parseFile(file) {
+                const ext = file.name.split('.').pop().toLowerCase();
+                const buffer = await readFileAsArrayBuffer(file);
+                if (['xlsx', 'xls'].includes(ext)) {
+                    const workbook = XLSX.read(buffer, { type: 'array', cellDates: false });
+                    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                    return XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+                } else {
+                    const text = new TextDecoder('utf-8').decode(buffer);
+                    const lines = text.split(/\r?\n/).filter(line => line.trim() !== '');
+                    if (lines.length === 0) return [];
+                    const firstLine = lines[0];
+                    const hasTab = firstLine.includes('\t');
+                    const delimiter = hasTab ? '\t' : ',';
+                    const headers = lines[0].split(delimiter).map(h => h.trim().replace(/^["']|["']$/g, ''));
+                    const rows = [];
+                    for (let i = 1; i < lines.length; i++) {
+                        const values = lines[i].split(delimiter).map(v => v.trim().replace(/^["']|["']$/g, ''));
+                        const rowObj = {};
+                        headers.forEach((h, idx) => {
+                            rowObj[h] = (idx < values.length) ? values[idx] : '';
+                        });
+                        rows.push(rowObj);
+                    }
+                    return rows;
+                }
+            }
+
+            function updateStatus() {
+                inputStatus.textContent = inputFileName ? `✅ ${inputFileName}` : 'No file selected';
+                inputStatus.classList.toggle('ok', !!inputFileName);
+                inputBox.classList.toggle('filled', !!inputFileName);
+                execStatus.textContent = execFileName ? `✅ ${execFileName}` : 'No file selected';
+                execStatus.classList.toggle('ok', !!execFileName);
+                execBox.classList.toggle('filled', !!execFileName);
+            }
+
+            function resetAll() {
+                inputFileInput.value = '';
+                execFileInput.value = '';
+                inputFileData = null;
+                execFileData = null;
+                inputFileName = '';
+                execFileName = '';
+                allRowsData = [];
+                updateStatus();
+                outputDiv.innerHTML = `<div class="empty-message">📂 Upload both files and click "Compare EANs"</div>`;
+                countBadge.textContent = '0 missing';
+                downloadBtn.disabled = true;
+                compareBtn.disabled = false;
+            }
+
+            function findColumnName(row, possibleNames) {
+                if (!row || typeof row !== 'object') return null;
+                const keys = Object.keys(row);
+                for (let name of possibleNames) {
+                    const found = keys.find(k => k.toLowerCase() === name.toLowerCase());
+                    if (found) return found;
+                }
+                return null;
+            }
+
+            function renderComparisonTable(allRows, missingCount, matchCount) {
+                if (allRows.length === 0) {
+                    outputDiv.innerHTML =
+                        `<div class="empty-message">📭 No valid rows found in the input file.</div>`;
+                    countBadge.textContent = '0 rows';
+                    downloadBtn.disabled = true;
+                    return;
+                }
+
+                let html = `<div class="summary-strip">
+                        <span class="match-info">✅ Found in execution: ${matchCount} rows</span>
+                        <span class="miss-info">❌ Not found: ${missingCount} rows</span>
+                        <span style="font-size:0.8rem; color:#3f6f92;">Total: ${allRows.length} rows</span>
+                    </div>
+                    <table>
+                        <colgroup>
+                            <col class="col-ean" />
+                            <col class="col-url" />
+                            <col class="col-note" />
+                        </colgroup>
+                        <thead><tr>
+                            <th>seb_ean</th>
+                            <th>URL</th>
+                            <th>Status / Note</th>
+                        </tr></thead><tbody>`;
+
+                allRows.forEach((item, idx) => {
+                    const selectId = `note-select-${idx}`;
+                    const rowClass = item.present ? 'present-row' : 'missing-row';
+                    const statusText = item.present ? '✅ Found in execution' : '❌ Not found in execution';
+                    html += `<tr class="${rowClass}" style="animation-delay:${Math.min(idx * 0.015, 0.6)}s;">
+                            <td><strong>${item.ean}</strong></td>
+                            <td class="cell-url" title="${item.url}"><a href="${item.url}" target="_blank" rel="noopener noreferrer" class="url-link">${item.url}</a></td>
+                            <td>
+                                <div style="display:flex; flex-direction:column; gap:4px;">
+                                    <span style="font-size:0.85rem;">${statusText}</span>
+                                    ${!item.present ? `
+                                    <select class="note-select" id="${selectId}" data-index="${idx}">
+                                        ${noteOptions.map(opt => `<option value="${opt}">${opt}</option>`).join('')}
+                                    </select>
+                                    ` : ''}
+                                </div>
+                            </td>
+                        </tr>`;
+                });
+                html += `</tbody></table>`;
+                outputDiv.innerHTML = html;
+                countBadge.textContent = `${missingCount} missing`;
+                downloadBtn.disabled = false;
+
+                document.querySelectorAll('.note-select').forEach(sel => {
+                    sel.addEventListener('change', function() {
+                        const idx = parseInt(this.dataset.index);
+                        if (allRowsData[idx]) {
+                            allRowsData[idx].note = this.value;
+                        }
+                    });
+                });
+            }
+
+            function performComparison() {
+                outputDiv.innerHTML = `<div class="empty-message">⏳ Comparing EANs…</div>`;
+                allRowsData = [];
+
+                if (!inputFileData || !execFileData) {
+                    outputDiv.innerHTML = `<div class="empty-message">⚠️ Please upload both files first.</div>`;
+                    countBadge.textContent = '0 missing';
+                    downloadBtn.disabled = true;
+                    return;
+                }
+
+                const inputSample = inputFileData[0] || {};
+                const execSample = execFileData[0] || {};
+
+                const inputEanKey = findColumnName(inputSample, ['seb_ean']);
+                const inputUrlKey = findColumnName(inputSample, ['url']);
+                const execEanKey = findColumnName(execSample, ['ean']);
+
+                if (!inputEanKey || !inputUrlKey || !execEanKey) {
+                    let err = '';
+                    if (!inputEanKey) err += 'Missing "seb_ean" in input. ';
+                    if (!inputUrlKey) err += 'Missing "url" in input. ';
+                    if (!execEanKey) err += 'Missing "ean" in execution. ';
+                    outputDiv.innerHTML =
+                        `<div class="empty-message" style="color:#a1301a;">❌ ${err}<br>Found columns: Input: ${Object.keys(inputSample).join(', ')} | Execution: ${Object.keys(execSample).join(', ')}</div>`;
+                    countBadge.textContent = '0 missing';
+                    downloadBtn.disabled = true;
+                    return;
+                }
+
+                // Build execution set of EANs
+                const execEanSet = new Set();
+                for (let row of execFileData) {
+                    const ean = String(row[execEanKey] || '').trim();
+                    if (ean) {
+                        execEanSet.add(ean);
+                    }
+                }
+
+                const allRows = [];
+                let missingCount = 0;
+                let matchCount = 0;
+
+                for (let row of inputFileData) {
+                    const sebEan = String(row[inputEanKey] || '').trim();
+                    const url = String(row[inputUrlKey] || '').trim();
+                    if (!sebEan || !url) continue;
+
+                    const present = execEanSet.has(sebEan);
+                    if (present) {
+                        matchCount++;
+                    } else {
+                        missingCount++;
+                    }
+
+                    allRows.push({
+                        ean: sebEan,
+                        url: url,
+                        present: present,
+                        note: present ? 'EAN found in execution' : noteOptions[0]
+                    });
+                }
+
+                allRowsData = allRows.map(item => ({ ...item }));
+                renderComparisonTable(allRows, missingCount, matchCount);
+            }
+
+            function downloadExcel() {
+                if (allRowsData.length === 0) {
+                    alert('No data to export.');
+                    return;
+                }
+
+                // Get latest note selections
+                document.querySelectorAll('.note-select').forEach(sel => {
+                    const idx = parseInt(sel.dataset.index);
+                    if (allRowsData[idx]) {
+                        allRowsData[idx].note = sel.value;
+                    }
+                });
+
+                const exportData = allRowsData.map(item => ({
+                    'seb_ean': item.ean,
+                    'url': item.url,
+                    'status': item.present ? 'Found in execution' : 'Not found in execution',
+                    'note': item.note
+                }));
+
+                const wb = XLSX.utils.book_new();
+                const ws = XLSX.utils.json_to_sheet(exportData);
+                XLSX.utils.book_append_sheet(wb, ws, 'EAN Comparison');
+                XLSX.writeFile(wb, 'ean_comparison_report.xlsx');
+            }
+
+            async function handleInputFile(e) {
+                const file = e.target.files[0];
+                if (!file) { inputFileData = null;
+                    inputFileName = '';
+                    updateStatus(); return; }
+                try {
+                    const parsed = await parseFile(file);
+                    if (!parsed || parsed.length === 0) throw new Error('Empty or unparsable');
+                    inputFileData = parsed;
+                    inputFileName = file.name;
+                    updateStatus();
+                } catch (err) {
+                    alert('Error reading input file: ' + err.message);
+                    inputFileData = null;
+                    inputFileName = '';
+                    updateStatus();
+                }
+            }
+
+            async function handleExecFile(e) {
+                const file = e.target.files[0];
+                if (!file) { execFileData = null;
+                    execFileName = '';
+                    updateStatus(); return; }
+                try {
+                    const parsed = await parseFile(file);
+                    if (!parsed || parsed.length === 0) throw new Error('Empty or unparsable');
+                    execFileData = parsed;
+                    execFileName = file.name;
+                    updateStatus();
+                } catch (err) {
+                    alert('Error reading execution file: ' + err.message);
+                    execFileData = null;
+                    execFileName = '';
+                    updateStatus();
+                }
+            }
+
+            inputFileInput.addEventListener('change', handleInputFile);
+            execFileInput.addEventListener('change', handleExecFile);
+            compareBtn.addEventListener('click', performComparison);
+            resetBtn.addEventListener('click', resetAll);
+            downloadBtn.addEventListener('click', downloadExcel);
+
+            updateStatus();
+        })();
+    </script>
+</body>
+</html>
